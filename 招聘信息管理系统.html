@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>招聘信息管理系统</title>
+    <style>
+        * {box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif;}
+        body {margin: 0; background: #f4f6f8; padding: 20px;}
+        .container {max-width: 1200px; margin: 0 auto;}
+        .card {background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 15px rgba(0,0,0,.06); margin-bottom: 20px;}
+        h1 {color: #1f2937; font-size: 24px; margin: 0 0 20px; font-weight: 600;}
+        .btn {
+            background: #409eff; color: white; border: none; padding: 10px 20px; 
+            border-radius: 6px; cursor: pointer; font-size: 14px; transition: all .2s;
+        }
+        .btn:hover {background: #337ecc;}
+        .btn-danger {background: #f56c6c;}
+        .btn-danger:hover {background: #e64949;}
+        .btn-secondary {background: #909399;}
+        .btn-secondary:hover {background: #73767a;}
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; margin: 8px 0; border: 1px solid #dcdfe6;
+            border-radius: 6px; font-size: 14px; outline: none;
+        }
+        input:focus, select:focus, textarea:focus {border-color: #409eff;}
+        .grid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 10px;}
+        .table {width: 100%; border-collapse: collapse; margin-top: 15px;}
+        .table th, .table td {
+            padding: 12px 15px; text-align: left; border-bottom: 1px solid #ebeef5;
+            font-size: 14px;
+        }
+        .table th {background: #f8f9fa; font-weight: 600; color: #303133;}
+        .table tr:hover {background: #f8f9fa;}
+        .hide {display: none;}
+        .login-box, .register-box {max-width: 450px; margin: 50px auto;}
+        .tab-switch {display: flex; margin-bottom: 20px;}
+        .tab-btn {
+            flex: 1; text-align: center; padding: 10px; background: #f5f7fa;
+            border: none; cursor: pointer; font-size: 16px; border-radius: 6px 6px 0 0;
+        }
+        .tab-btn.active {background: #409eff; color: white;}
+        .msg {margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 14px;}
+        .msg-success {background: #f0f9ff; color: #67c23a;}
+        .msg-error {background: #fef0f0; color: #f56c6c;}
+        .filter-bar {display: flex; gap: 10px; align-items: center; margin-bottom: 15px;}
+        .filter-bar select {width: auto; min-width: 150px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 登录/注册切换 -->
+        <div class="card login-box" id="auth-box">
+            <div class="tab-switch">
+                <button class="tab-btn active" onclick="switchTab('login')">登录</button>
+                <button class="tab-btn" onclick="switchTab('register')">注册</button>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="login-form">
+                <h1>🔐 招聘信息管理系统</h1>
+                <select id="login-user">
+                    <option value="">请选择账号</option>
+                </select>
+                <input type="password" id="login-pwd" placeholder="请输入密码">
+                <button class="btn" onclick="login()">登录</button>
+                <div id="login-msg" class="msg hide"></div>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="register-form" class="hide">
+                <h1>📝 账号注册</h1>
+                <input type="text" id="reg-username" placeholder="请输入自定义账号名称（如：人事张三）">
+                <input type="password" id="reg-pwd1" placeholder="请设置密码">
+                <input type="password" id="reg-pwd2" placeholder="请确认密码">
+                <button class="btn" onclick="register()">注册</button>
+                <div id="reg-msg" class="msg hide"></div>
+            </div>
+        </div>
+
+        <!-- 主系统 -->
+        <div id="main-system" class="hide">
+            <div class="card">
+                <h1>🧑‍💼 招聘信息管理系统</h1>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <p style="margin: 0; font-size: 16px;">当前登录：<strong id="current-user"></strong></p>
+                    <div>
+                        <button class="btn" onclick="exportExcel()">📥 导出Excel</button>
+                        <button class="btn btn-danger" onclick="logout()">🚪 退出登录</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 录入信息 -->
+            <div class="card">
+                <h1>📝 录入求职者信息</h1>
+                <div class="grid">
+                    <input placeholder="姓名 *" id="name">
+                    <input placeholder="电话 *" id="phone">
+                    <select id="gender">
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                    <input type="number" placeholder="年龄" id="age" min="16" max="70">
+                    <select id="education">
+                        <option value="初中及以下">初中及以下</option>
+                        <option value="高中/中专">高中/中专</option>
+                        <option value="大专">大专</option>
+                        <option value="本科">本科</option>
+                        <option value="硕士">硕士</option>
+                        <option value="博士">博士</option>
+                    </select>
+                    <input placeholder="应聘岗位 *" id="position">
+                    <select id="status">
+                        <option value="未沟通">未沟通</option>
+                        <option value="已沟通">已沟通</option>
+                        <option value="待面试">待面试</option>
+                        <option value="面试中">面试中</option>
+                        <option value="已录用">已录用</option>
+                        <option value="已淘汰">已淘汰</option>
+                    </select>
+                    <input placeholder="求职来源（如：BOSS直聘/智联）" id="source">
+                    <input placeholder="期望薪资（如：8k-10k）" id="salary">
+                </div>
+                <textarea placeholder="备注（如：工作经验3年，电商行业）" id="remark" rows="3"></textarea>
+                <button class="btn" onclick="saveCandidate()">保存信息</button>
+                <div id="save-msg" class="msg hide"></div>
+            </div>
+
+            <!-- 数据列表 -->
+            <div class="card">
+                <h1>📊 求职者信息列表</h1>
+                <div class="filter-bar">
+                    <select id="filter-user">
+                        <option value="all">全部负责人</option>
+                    </select>
+                    <select id="filter-status">
+                        <option value="all">全部状态</option>
+                        <option value="未沟通">未沟通</option>
+                        <option value="已沟通">已沟通</option>
+                        <option value="待面试">待面试</option>
+                        <option value="面试中">面试中</option>
+                        <option value="已录用">已录用</option>
+                        <option value="已淘汰">已淘汰</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="loadTableData()">🔄 刷新列表</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" id="candidate-table">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>电话</th>
+                                <th>性别</th>
+                                <th>年龄</th>
+                                <th>学历</th>
+                                <th>应聘岗位</th>
+                                <th>求职来源</th>
+                                <th>期望薪资</th>
+                                <th>沟通状态</th>
+                                <th>负责人</th>
+                                <th>录入时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入Excel导出库 -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // 核心数据存储key
+        const USER_KEY = "recruit_users";
+        const CANDIDATE_KEY = "recruit_candidates";
+        let currentUser = null;
+
+        // 工具函数
+        function $(id) { return document.getElementById(id); }
+        function showMsg(el, text, isSuccess = true) {
+            const msgEl = $(el);
+            msgEl.className = `msg ${isSuccess ? 'msg-success' : 'msg-error'}`;
+            msgEl.textContent = text;
+            msgEl.classList.remove('hide');
+            setTimeout(() => msgEl.classList.add('hide'), 3000);
+        }
+
+        // 初始化页面
+        window.onload = function() {
+            loadUserList(); // 加载登录账号列表
+            loadTableData(); // 预加载表格数据
+        };
+
+        // 切换登录/注册标签
+        function switchTab(type) {
+            const loginTab = document.querySelector('.tab-btn:nth-child(1)');
+            const regTab = document.querySelector('.tab-btn:nth-child(2)');
+            const loginForm = $('login-form');
+            const regForm = $('register-form');
+
+            if (type === 'login') {
+                loginTab.classList.add('active');
+                regTab.classList.remove('active');
+                loginForm.classList.remove('hide');
+                regForm.classList.add('hide');
+            } else {
+                loginTab.classList.remove('active');
+                regTab.classList.add('active');
+                loginForm.classList.add('hide');
+                regForm.classList.remove('hide');
+            }
+        }
+
+        // 加载用户列表（登录下拉框）
+        function loadUserList() {
+            const users = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+            const userSelect = $('login-user');
+            userSelect.innerHTML = '<option value="">请选择账号</option>';
+            Object.keys(users).forEach(username => {
+                userSelect.innerHTML += `<option value="${username}">${username}</option>`;
+            });
+        }
+
+        // 注册账号
+        function register() {
+            const username = $('reg-username').value.trim();
+            const pwd1 = $('reg-pwd1').value;
+            const pwd2 = $('reg-pwd2').value;
+
+            // 验证
+            if (!username) { return showMsg('reg-msg', '账号名称不能为空！', false); }
+            if (pwd1.length < 6) { return showMsg('reg-msg', '密码长度不能少于6位！', false); }
+            if (pwd1 !== pwd2) { return showMsg('reg-msg', '两次密码不一致！', false); }
+
+            // 读取现有用户
+            const users = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+            if (users[username]) { return showMsg('reg-msg', '该账号已存在！', false); }
+
+            // 保存新用户
+            users[username] = pwd1;
+            localStorage.setItem(USER_KEY, JSON.stringify(users));
+            
+            showMsg('reg-msg', '注册成功！请返回登录');
+            // 清空表单
+            $('reg-username').value = '';
+            $('reg-pwd1').value = '';
+            $('reg-pwd2').value = '';
+            // 刷新登录列表
+            loadUserList();
+            // 切回登录页
+            setTimeout(() => switchTab('login'), 1500);
+        }
+
+        // 登录
+        function login() {
+            const username = $('login-user').value;
+            const pwd = $('login-pwd').value;
+
+            if (!username) { return showMsg('login-msg', '请选择账号！', false); }
+            if (!pwd) { return showMsg('login-msg', '请输入密码！', false); }
+
+            const users = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+            if (users[username] !== pwd) {
+                return showMsg('login-msg', '密码错误！', false);
+            }
+
+            // 登录成功
+            currentUser = username;
+            $('auth-box').classList.add('hide');
+            $('main-system').classList.remove('hide');
+            $('current-user').textContent = username;
+            
+            // 加载筛选器和表格
+            loadFilterUser();
+            loadTableData();
+            showMsg('login-msg', '登录成功！', true);
+        }
+
+        // 退出登录
+        function logout() {
+            currentUser = null;
+            $('main-system').classList.add('hide');
+            $('auth-box').classList.remove('hide');
+            $('login-pwd').value = '';
+            showMsg('login-msg', '已退出登录', true);
+        }
+
+        // 加载负责人筛选列表
+        function loadFilterUser() {
+            const users = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+            const filterSelect = $('filter-user');
+            filterSelect.innerHTML = '<option value="all">全部负责人</option>';
+            Object.keys(users).forEach(username => {
+                filterSelect.innerHTML += `<option value="${username}">${username}</option>`;
+            });
+        }
+
+        // 保存求职者信息
+        function saveCandidate() {
+            // 获取表单数据
+            const name = $('name').value.trim();
+            const phone = $('phone').value.trim();
+            const position = $('position').value.trim();
+            
+            // 必填项验证
+            if (!name || !phone || !position) {
+                return showMsg('save-msg', '姓名、电话、应聘岗位为必填项！', false);
+            }
+
+            // 验证电话格式
+            const phoneReg = /^1[3-9]\d{9}$/;
+            if (!phoneReg.test(phone)) {
+                return showMsg('save-msg', '请输入正确的手机号！', false);
+            }
+
+            // 读取现有数据
+            const candidates = JSON.parse(localStorage.getItem(CANDIDATE_KEY) || '[]');
+            
+            // 检查重复电话
+            if (candidates.some(item => item.phone === phone)) {
+                return showMsg('save-msg', '该手机号已存在，请勿重复录入！', false);
+            }
+
+            // 组装数据
+            const newCandidate = {
+                name: name,
+                phone: phone,
+                gender: $('gender').value,
+                age: $('age').value || '',
+                education: $('education').value,
+                position: position,
+                source: $('source').value || '',
+                salary: $('salary').value || '',
+                status: $('status').value,
+                remark: $('remark').value || '',
+                creator: currentUser,
+                createTime: new Date().toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+            };
+
+            // 保存数据
+            candidates.push(newCandidate);
+            localStorage.setItem(CANDIDATE_KEY, JSON.stringify(candidates));
+            
+            // 提示+清空表单
+            showMsg('save-msg', '信息保存成功！', true);
+            $('name').value = '';
+            $('phone').value = '';
+            $('age').value = '';
+            $('source').value = '';
+            $('salary').value = '';
+            $('remark').value = '';
+            
+            // 刷新表格
+            loadTableData();
+        }
+
+        // 加载表格数据
+        function loadTableData() {
+            const candidates = JSON.parse(localStorage.getItem(CANDIDATE_KEY) || '[]');
+            const filterUser = $('filter-user').value;
+            const filterStatus = $('filter-status').value;
+            const tableBody = $('table-body');
+            
+            // 筛选数据
+            let filteredData = candidates;
+            // 普通人事只能看自己的，领导能看全部
+            if (currentUser !== 'admin' && filterUser === 'all') {
+                filteredData = filteredData.filter(item => item.creator === currentUser);
+            } else if (filterUser !== 'all') {
+                filteredData = filteredData.filter(item => item.creator === filterUser);
+            }
+            // 状态筛选
+            if (filterStatus !== 'all') {
+                filteredData = filteredData.filter(item => item.status === filterStatus);
+            }
+
+            // 渲染表格
+            tableBody.innerHTML = '';
+            if (filteredData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#909399;">暂无数据</td></tr>';
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.phone}</td>
+                    <td>${item.gender}</td>
+                    <td>${item.age || '-'}</td>
+                    <td>${item.education}</td>
+                    <td>${item.position}</td>
+                    <td>${item.source || '-'}</td>
+                    <td>${item.salary || '-'}</td>
+                    <td>${item.status}</td>
+                    <td>${item.creator}</td>
+                    <td>${item.createTime}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 导出Excel
+        function exportExcel() {
+            const candidates = JSON.parse(localStorage.getItem(CANDIDATE_KEY) || '[]');
+            if (candidates.length === 0) {
+                return showMsg('save-msg', '暂无数据可导出！', false);
+            }
+
+            // 整理导出数据格式
+            const exportData = candidates.map(item => ({
+                '姓名': item.name,
+                '电话': item.phone,
+                '性别': item.gender,
+                '年龄': item.age || '-',
+                '学历': item.education,
+                '应聘岗位': item.position,
+                '求职来源': item.source || '-',
+                '期望薪资': item.salary || '-',
+                '沟通状态': item.status,
+                '备注': item.remark || '-',
+                '负责人': item.creator,
+                '录入时间': item.createTime
+            }));
+
+            // 创建工作簿并导出
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '求职者信息');
+            
+            // 生成文件名
+            const date = new Date().toLocaleDateString().replace(/\//g, '-');
+            XLSX.writeFile(wb, `招聘信息_${date}.xlsx`);
+            
+            showMsg('save-msg', 'Excel导出成功！', true);
+        }
+    </script>
+</body>
+</html>
